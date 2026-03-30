@@ -1,0 +1,13 @@
+.arctic-linechart {
+  position: relative;
+}
+
+.arctic-linechart__title {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #666;
+  z-index: 10;
+}

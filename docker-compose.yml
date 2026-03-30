@@ -1,0 +1,308 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: arctic_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: arctic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arctic123}
+      POSTGRES_DB: arcticquant
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arctic -d arcticquant"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+        reservations:
+          memory: 2G
+    networks:
+      - arctic_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: arctic_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 4gb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 1G
+    networks:
+      - arctic_network
+
+  influxdb:
+    image: influxdb:2.7-alpine
+    container_name: arctic_influxdb
+    restart: unless-stopped
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_PASSWORD:-influx123}
+      DOCKER_INFLUXDB_INIT_ORG: arcticquant
+      DOCKER_INFLUXDB_INIT_BUCKET: market_data
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN:-arctic-influx-token}
+      DOCKER_INFLUXDB_INIT_RETENTION: 365d
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    ports:
+      - "${INFLUXDB_PORT:-8086}:8086"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+        reservations:
+          memory: 2G
+    networks:
+      - arctic_network
+
+  mongodb:
+    image: mongo:7.0
+    container_name: arctic_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PASSWORD:-mongo123}
+    volumes:
+      - mongodb_data:/data/db
+    ports:
+      - "${MONGODB_PORT:-27017}:27017"
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+        reservations:
+          memory: 2G
+    networks:
+      - arctic_network
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: arctic_backend
+    restart: unless-stopped
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=arctic
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-arctic123}
+      - POSTGRES_DB=arcticquant
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN:-arctic-influx-token}
+      - INFLUXDB_ORG=arcticquant
+      - INFLUXDB_BUCKET=market_data
+      - MONGODB_URL=mongodb://admin:${MONGODB_PASSWORD:-mongo123}@mongodb:27017
+      - TUSHARE_TOKEN=${TUSHARE_TOKEN:-}
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-in-production}
+      - DEBUG=${DEBUG:-false}
+      - BACKEND_URL=http://backend:8000
+    volumes:
+      - ./backend:/app/backend
+      - ./configs:/app/configs
+      - ./data:/app/data
+      - ./models:/app/models
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 16G
+        reservations:
+          memory: 4G
+    networks:
+      - arctic_network
+
+  celery_worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: arctic_celery_worker
+    restart: unless-stopped
+    command: celery -A backend.tasks worker -l INFO -c ${CELERY_CONCURRENCY:-8} -Q default,data,ai,trading
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=arctic
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-arctic123}
+      - POSTGRES_DB=arcticquant
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN:-arctic-influx-token}
+      - INFLUXDB_ORG=arcticquant
+      - INFLUXDB_BUCKET=market_data
+      - MONGODB_URL=mongodb://admin:${MONGODB_PASSWORD:-mongo123}@mongodb:27017
+      - TUSHARE_TOKEN=${TUSHARE_TOKEN:-}
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-in-production}
+    volumes:
+      - ./backend:/app/backend
+      - ./configs:/app/configs
+      - ./data:/app/data
+      - ./models:/app/models
+    depends_on:
+      - backend
+      - redis
+    deploy:
+      resources:
+        limits:
+          memory: 16G
+        reservations:
+          memory: 4G
+    networks:
+      - arctic_network
+
+  celery_beat:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: arctic_celery_beat
+    restart: unless-stopped
+    command: celery -A backend.tasks beat -l INFO --scheduler celery.beat:PersistentScheduler
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=arctic
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-arctic123}
+      - POSTGRES_DB=arcticquant
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./backend:/app/backend
+      - ./configs:/app/configs
+      - celerybeat_schedule:/app/celerybeat-schedule
+    depends_on:
+      - celery_worker
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+    networks:
+      - arctic_network
+
+  flower:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: arctic_flower
+    restart: unless-stopped
+    command: celery -A backend.tasks flower --port=5555 --basic_auth=${FLOWER_USER:-admin}:${FLOWER_PASSWORD:-admin}
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    ports:
+      - "${FLOWER_PORT:-5555}:5555"
+    depends_on:
+      - celery_worker
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+    networks:
+      - arctic_network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    container_name: arctic_frontend
+    restart: unless-stopped
+    expose:
+      - "80"
+    depends_on:
+      - backend
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+    networks:
+      - arctic_network
+
+  nginx:
+    image: nginx:alpine
+    container_name: arctic_nginx
+    restart: unless-stopped
+    ports:
+      - "${NGINX_HTTP_PORT:-80}:80"
+      - "${NGINX_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - backend
+      - frontend
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+    networks:
+      - arctic_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  influxdb_data:
+  mongodb_data:
+  celerybeat_schedule:
+
+networks:
+  arctic_network:
+    driver: bridge

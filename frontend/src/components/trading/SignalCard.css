@@ -1,0 +1,118 @@
+.arctic-signal-card {
+  background: var(--color-bg-primary);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--color-border);
+  transition: var(--transition-normal);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.arctic-signal-card:hover {
+  transform: scale(1.02);
+  box-shadow: var(--shadow-lg);
+}
+
+.arctic-signal-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.arctic-signal-card__code {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.arctic-signal-card__recommendation {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.arctic-signal--buy {
+  background-color: rgba(52, 199, 89, 0.15);
+  color: var(--color-success);
+}
+
+.arctic-signal--sell {
+  background-color: rgba(255, 59, 48, 0.15);
+  color: var(--color-danger);
+}
+
+.arctic-signal--hold {
+  background-color: rgba(142, 142, 147, 0.15);
+  color: var(--color-text-secondary);
+}
+
+.arctic-signal-card__score {
+  text-align: center;
+  padding: 16px 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+}
+
+.arctic-signal-card__score-value {
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.arctic-signal-card__score-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  margin-top: 8px;
+}
+
+.arctic-signal-card__confidence {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-top: 4px;
+}
+
+.arctic-signal-card__agents {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.arctic-signal-card__agent {
+  display: grid;
+  grid-template-columns: 60px 1fr 60px;
+  align-items: center;
+  gap: 12px;
+}
+
+.arctic-signal-card__agent-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.arctic-signal-card__agent-bar {
+  height: 6px;
+  background: var(--color-border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.arctic-signal-card__agent-fill {
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: 3px;
+}
+
+.arctic-signal-card__agent-rec {
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+}

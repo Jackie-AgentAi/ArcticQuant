@@ -1,0 +1,124 @@
+.arctic-table-container {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+}
+
+.arctic-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.arctic-table th,
+.arctic-table td {
+  padding: 16px 20px;
+  text-align: left;
+}
+
+.arctic-table th {
+  background: rgba(0, 0, 0, 0.02);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.arctic-table td {
+  color: var(--color-text-primary);
+  font-weight: 500;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.arctic-table tr:last-child td {
+  border-bottom: none;
+}
+
+.arctic-table__row--clickable {
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.arctic-table__row--clickable:hover {
+  background: rgba(0, 113, 227, 0.05);
+}
+
+.arctic-table__row--striped:nth-child(even) {
+  background: rgba(0, 0, 0, 0.01);
+}
+
+.arctic-table__loading,
+.arctic-table__empty {
+  padding: 64px;
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.arctic-table__spinner {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(0, 113, 227, 0.1);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: arctic-table-spin 0.8s linear infinite;
+  margin-right: 12px;
+  vertical-align: middle;
+}
+
+@keyframes arctic-table-spin {
+  to { transform: rotate(360deg); }
+}
+
+.arctic-table__pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-top: 1px solid var(--color-border);
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.arctic-table__pagination-info {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.arctic-table__pagination-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.arctic-table__pagination-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-primary);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  transition: var(--transition-fast);
+}
+
+.arctic-table__pagination-btn:hover:not(:disabled) {
+  background: var(--color-bg-secondary);
+  border-color: var(--color-text-secondary);
+}
+
+.arctic-table__pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.arctic-table__pagination-page {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  padding: 0 4px;
+}

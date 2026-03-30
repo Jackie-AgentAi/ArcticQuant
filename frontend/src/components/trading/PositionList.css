@@ -1,0 +1,37 @@
+.arctic-position-list {
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.arctic-position-list__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.arctic-position-list__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.arctic-position-list__count {
+  font-size: 13px;
+  color: #999;
+}
+
+.arctic-position-list__code {
+  font-weight: 500;
+  color: #333;
+}
+
+.arctic-text--positive {
+  color: #26a69a;
+}
+
+.arctic-text--negative {
+  color: #ef5350;
+}

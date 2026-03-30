@@ -1,0 +1,19 @@
+.arctic-klinechart {
+  position: relative;
+  background: #1a1a2e;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.arctic-klinechart__title {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 4px 12px;
+  border-radius: 4px;
+}

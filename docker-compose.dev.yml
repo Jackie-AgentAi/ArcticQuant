@@ -1,0 +1,210 @@
+# ArcticQuant Development Docker Compose
+# Use this for local development
+
+services:
+  # PostgreSQL - 关系数据库
+  postgres:
+    image: postgres:15-alpine
+    container_name: arcticquant_postgres
+    environment:
+      POSTGRES_USER: arctic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arctic123}
+      POSTGRES_DB: arcticquant
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arctic -d arcticquant"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - arctic_network
+    restart: unless-stopped
+
+  # Redis - 缓存和消息队列
+  redis:
+    image: redis:7-alpine
+    container_name: arcticquant_redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - arctic_network
+    restart: unless-stopped
+
+  # InfluxDB - 时序数据库
+  influxdb:
+    image: influxdb:2.7-alpine
+    container_name: arcticquant_influxdb
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_PASSWORD:-influx123}
+      DOCKER_INFLUXDB_INIT_ORG: arcticquant
+      DOCKER_INFLUXDB_INIT_BUCKET: market_data
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN:-arctic-influx-token}
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    ports:
+      - "8086:8086"
+    networks:
+      - arctic_network
+    restart: unless-stopped
+
+  # MongoDB - 文档数据库
+  mongodb:
+    image: mongo:7.0
+    container_name: arcticquant_mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PASSWORD:-mongo123}
+    volumes:
+      - mongodb_data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - arctic_network
+    restart: unless-stopped
+
+  # 后端服务 (开发模式 - 热重载)
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: arcticquant_backend
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=arctic
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-arctic123}
+      - POSTGRES_DB=arcticquant
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN:-arctic-influx-token}
+      - MONGODB_URL=mongodb://admin:${MONGODB_PASSWORD:-mongo123}@mongodb:27017
+      - TUSHARE_TOKEN=${TUSHARE_TOKEN:-}
+      - DEBUG=true
+      - ENVIRONMENT=development
+    volumes:
+      - ./backend:/app/backend
+      - ./configs:/app/configs
+      - ./data:/app/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      influxdb:
+        condition: service_started
+      mongodb:
+        condition: service_started
+    networks:
+      - arctic_network
+    restart: unless-stopped
+    command: uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Celery Worker
+  celery_worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: arcticquant_celery_worker
+    command: celery -A backend.tasks worker -l INFO -c 4
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-arctic123}
+      - REDIS_HOST=redis
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN:-arctic-influx-token}
+      - MONGODB_URL=mongodb://admin:${MONGODB_PASSWORD:-mongo123}@mongodb:27017
+    volumes:
+      - ./backend:/app/backend
+      - ./configs:/app/configs
+      - ./data:/app/data
+    depends_on:
+      - backend
+      - redis
+    networks:
+      - arctic_network
+    restart: unless-stopped
+
+  # Celery Beat (定时任务)
+  celery_beat:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: arcticquant_celery_beat
+    command: celery -A backend.tasks beat -l INFO
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-arctic123}
+      - REDIS_HOST=redis
+    volumes:
+      - ./backend:/app/backend
+      - ./configs:/app/configs
+    depends_on:
+      - celery_worker
+    networks:
+      - arctic_network
+    restart: unless-stopped
+
+  # Flower - Celery 监控
+  flower:
+    image: mher/flower:latest
+    container_name: arcticquant_flower
+    command: celery --broker=redis://redis:6379/0 flower --port=5555
+    ports:
+      - "5555:5555"
+    depends_on:
+      - celery_worker
+      - redis
+    networks:
+      - arctic_network
+    restart: unless-stopped
+
+  # 前端开发服务器
+  frontend:
+    image: node:18-alpine
+    container_name: arcticquant_frontend
+    working_dir: /app
+    environment:
+      - NODE_ENV=development
+      - http_proxy=http://10.8.1.238:8888
+      - https_proxy=http://10.8.1.238:8888
+      - HTTP_PROXY=http://10.8.1.238:8888
+      - HTTPS_PROXY=http://10.8.1.238:8888
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    ports:
+      - "172.16.10.3:3000:3000"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 3000"
+    depends_on:
+      - backend
+    networks:
+      - arctic_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  influxdb_data:
+  mongodb_data:
+  frontend_node_modules:
+
+networks:
+  arctic_network:
+    driver: bridge

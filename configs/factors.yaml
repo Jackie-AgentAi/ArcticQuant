@@ -1,0 +1,57 @@
+# ArcticQuant 因子配置文件
+
+# 技术指标因子
+technical_factors:
+  ma: [5, 10, 20, 60, 120]
+  macd:
+    fast: 12
+    slow: 26
+    signal: 9
+  rsi: [6, 12, 24]
+  kdj:
+    n: 9
+    m1: 3
+    m2: 3
+  boll:
+    n: 20
+    std: 2
+
+# 价值因子 (Value)
+value_factors:
+  - name: pe_ttm
+    description: 市盈率(TTM)
+  - name: pb
+    description: 市净率
+  - name: ps_ttm
+    description: 市销率(TTM)
+  - name: dv_ttm
+    description: 股息率(TTM)
+
+# 成长因子 (Growth)
+growth_factors:
+  - name: revenue_yoy
+    description: 营业收入同比增长率
+  - name: net_profit_yoy
+    description: 净利润同比增长率
+  - name: roe_yoy
+    description: ROE同比增长
+
+# 质量因子 (Quality)
+quality_factors:
+  - name: roe
+    description: 净资产收益率
+  - name: roa
+    description: 总资产收益率
+  - name: net_margin
+    description: 销售净利率
+  - name: asset_turnover
+    description: 总资产周转率
+
+# 动量因子 (Momentum)
+momentum_factors:
+  - name: return_5d
+    description: 5日收益率
+  - name: return_20d
+    description: 20日收益率
+  - name: return_60d
+    description: 60日收益率

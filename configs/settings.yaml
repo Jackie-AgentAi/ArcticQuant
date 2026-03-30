@@ -1,0 +1,78 @@
+# ArcticQuant 主配置文件
+
+app:
+  name: ArcticQuant
+  version: 1.0.0
+  debug: false
+
+# 交易配置
+trading:
+  mode: paper  # paper | live
+  initial_capital: 1000000  # 初始资金100万
+
+  # 风控参数
+  risk:
+    max_position_ratio: 0.8      # 最大总仓位
+    single_stock_max: 0.1        # 单票最大仓位
+    sector_max: 0.3              # 单行业最大仓位
+    take_profit: 0.15            # 止盈
+    stop_loss: 0.08              # 止损
+    trailing_stop: 0.05          # 移动止损
+    daily_loss_limit: 0.03       # 日亏损限制
+    weekly_loss_limit: 0.08      # 周亏损限制
+    max_trades_per_day: 20       # 每日最大交易次数
+
+# 数据配置
+data:
+  # 数据源优先级
+  sources:
+    - tushare
+    - akshare
+
+  # 数据更新时间
+  schedule:
+    daily_kline: "18:00"         # 日K更新时间
+    factor_update: "19:00"       # 因子更新时间
+    news_fetch: "*/5 * * * *"    # 新闻5分钟抓取
+
+# AI模型配置
+ai:
+  xgboost:
+    n_estimators: 500
+    max_depth: 6
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    early_stopping_rounds: 50
+
+  lstm:
+    sequence_length: 60
+    lstm_units: [128, 64]
+    dropout_rate: 0.3
+    attention_heads: 4
+    batch_size: 64
+    epochs: 100
+    learning_rate: 0.001
+    patience: 10
+
+# Agent配置
+agents:
+  consensus:
+    voting_method: weighted      # weighted | majority | unanimous
+    weights:
+      factor_agent: 0.35
+      lstm_agent: 0.35
+      sentiment_agent: 0.30
+    threshold: 0.6               # 信号触发阈值
+
+# 回测配置
+backtest:
+  default_commission: 0.0003     # 佣金万三
+  stamp_duty: 0.001              # 印花税千一
+  slippage: 0.001                # 滑点
+
+# 日志配置
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: logs/arcticquant.log

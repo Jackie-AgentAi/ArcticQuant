@@ -1,0 +1,70 @@
+{
+  "name": "arcticquant-desktop",
+  "version": "1.0.0",
+  "description": "ArcticQuant Desktop Client",
+  "main": "dist/main.js",
+  "author": "ArcticQuant Team",
+  "license": "MIT",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:electron\" \"npm run dev:frontend\"",
+    "dev:electron": "tsc -p tsconfig.electron.json && electron .",
+    "dev:frontend": "cd ../frontend && npm run dev",
+    "build": "npm run build:electron && npm run build:frontend",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build:frontend": "cd ../frontend && npm run build",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "dependencies": {
+    "electron-store": "^8.1.0",
+    "electron-updater": "^6.1.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "concurrently": "^8.2.2",
+    "electron": "^28.1.0",
+    "electron-builder": "^24.9.1",
+    "typescript": "^5.3.3"
+  },
+  "build": {
+    "appId": "com.arcticquant.desktop",
+    "productName": "ArcticQuant",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../frontend/dist",
+        "to": "frontend"
+      }
+    ],
+    "win": {
+      "target": ["nsis", "portable"],
+      "icon": "assets/icon.ico"
+    },
+    "mac": {
+      "target": ["dmg", "zip"],
+      "icon": "assets/icon.icns",
+      "category": "public.app-category.finance"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "icon": "assets/icon.png",
+      "category": "Office"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
